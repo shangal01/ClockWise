@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}ClockWise{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+
+  {% block nav %}
+  <nav class="nav">
+    <a href="/" class="nav__logo">
+      <span class="nav__logo-mark">⏱</span>
+      ClockWise
+    </a>
+    <div class="nav__links">
+      {% if session.get('role') == 'client' %}
+        <a href="/client/dashboard" class="nav__link">Dashboard</a>
+        <a href="/client/appointments" class="nav__link">Appointments</a>
+        <a href="/client/services" class="nav__link">Services</a>
+        <a href="/logout" class="nav__link nav__link--logout">Sign Out</a>
+      {% elif session.get('role') in ['staff', 'administrator'] %}
+        <a href="/business/dashboard" class="nav__link">Dashboard</a>
+        <a href="/business/appointments" class="nav__link">Appointments</a>
+        <a href="/business/customers" class="nav__link">Customers</a>
+        {% if session.get('role') == 'administrator' %}
+          <a href="/business/services" class="nav__link">Services</a>
+          <a href="/business/analytics" class="nav__link">Analytics</a>
+          <a href="/business/availability" class="nav__link">Availability</a>
+        {% endif %}
+        <a href="/logout" class="nav__link nav__link--logout">Sign Out</a>
+      {% else %}
+        <a href="/login" class="nav__link">Sign In</a>
+        <a href="/register" class="nav__link nav__link--cta">Get Started</a>
+      {% endif %}
+    </div>
+  </nav>
+  {% endblock %}
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-container">
+        {% for category, message in messages %}
+          <div class="flash flash--{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main class="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

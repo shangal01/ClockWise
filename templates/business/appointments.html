@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Appointments — Business Portal{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css" rel="stylesheet"/>
+<style>
+  .fc .fc-button-primary       { background: var(--ink) !important; border-color: var(--ink) !important; font-family: var(--font-body); }
+  .fc .fc-button-primary:hover { background: var(--gold) !important; border-color: var(--gold) !important; }
+  .fc-event { font-size: 0.78rem !important; border-radius: 4px !important; padding: 2px 4px !important; }
+  .fc-event.status-confirmed  { background: var(--success) !important; border-color: var(--success) !important; }
+  .fc-event.status-cancelled  { background: var(--danger)  !important; border-color: var(--danger)  !important; }
+  .fc-event.status-modified   { background: var(--warning) !important; border-color: var(--warning) !important; }
+  .fc-event.status-completed  { background: var(--gold)    !important; border-color: var(--gold)    !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <p class="page-header__eyebrow">Business Portal</p>
+    <h1 class="page-header__title">Appointments</h1>
+  </div>
+  <a href="/business/appointments/new" class="btn btn--gold">+ New Appointment</a>
+</div>
+
+<div class="content">
+  <div class="two-col" style="align-items:start;">
+
+    <!-- Calendar -->
+    <div class="card" style="grid-column: 1 / -1;">
+      <div class="card__body">
+        <div id="calendar"></div>
+      </div>
+    </div>
+
+    <!-- Appointment List -->
+    <div class="card" style="grid-column: 1 / -1;">
+      <div class="card__header">
+        <h2 class="card__title">All Appointments</h2>
+        <!-- Filter -->
+        <div style="display:flex; gap:8px;">
+          <a href="?filter=all"       class="btn btn--sm {% if filter=='all'       %}btn--primary{% else %}btn--outline{% endif %}">All</a>
+          <a href="?filter=today"     class="btn btn--sm {% if filter=='today'     %}btn--primary{% else %}btn--outline{% endif %}">Today</a>
+          <a href="?filter=upcoming"  class="btn btn--sm {% if filter=='upcoming'  %}btn--primary{% else %}btn--outline{% endif %}">Upcoming</a>
+          <a href="?filter=cancelled" class="btn btn--sm {% if filter=='cancelled' %}btn--primary{% else %}btn--outline{% endif %}">Cancelled</a>
+        </div>
+      </div>
+      <div class="card__body" style="padding-top:0;">
+        {% if appointments %}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date &amp; Time</th>
+                  <th>Client</th>
+                  <th>Service</th>
+                  <th>Staff</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for appt in appointments %}
+                <tr>
+                  <td>
+                    <strong>{{ appt.startTime.strftime('%b %d, %Y') }}</strong><br>
+                    <small style="color:var(--ink-muted);">
+                      {{ appt.startTime.strftime('%I:%M %p') }} — {{ appt.endTime.strftime('%I:%M %p') }}
+                    </small>
+                  </td>
+                  <td><a href="/business/customers/{{ appt.clientID }}">{{ appt.client.email if appt.client else '—' }}</a></td>
+                  <td>{{ appt.service.name if appt.service else '—' }}</td>
+                  <td>{{ appt.staff.email  if appt.staff  else '—' }}</td>
+                  <td><span class="badge badge--{{ appt.status }}">{{ appt.status }}</span></td>
+                  <td>
+                    <div style="display:flex; gap:6px;">
+                      <a href="/business/appointments/{{ appt.apptID }}" class="btn btn--outline btn--sm">View</a>
+                      {% if appt.status not in ['cancelled', 'completed'] %}
+                        <a href="/business/appointments/{{ appt.apptID }}/edit" class="btn btn--outline btn--sm">Edit</a>
+                        <form method="POST" action="/business/appointments/{{ appt.apptID }}/cancel"
+                              onsubmit="return confirm('Cancel this appointment?');" style="display:inline;">
+                          <button type="submit" class="btn btn--danger btn--sm">Cancel</button>
+                        </form>
+                      {% endif %}
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <span class="empty-state__icon">📅</span>
+            <p class="empty-state__text">No appointments found.</p>
+            {# uses the `pagination` object passed from
+   the route and preserves the current filter
+   in the page links. #}
+
+{% if pagination and pagination.pages > 1 %}
+<div style="display:flex; align-items:center; justify-content:space-between;
+            padding: 16px 0 0; flex-wrap:wrap; gap:8px;">
+
+  <p style="font-size:0.85rem; color:var(--ink-muted);">
+    Showing {{ ((pagination.page - 1) * pagination.per_page) + 1 }}
+    –
+    {{ [pagination.page * pagination.per_page, pagination.total] | min }}
+    of {{ pagination.total }} appointments
+  </p>
+
+  <div style="display:flex; gap:6px;">
+
+    {# Previous button #}
+    {% if pagination.has_prev %}
+      <a href="?filter={{ filter }}&page={{ pagination.prev_num }}"
+         class="btn btn--outline btn--sm">← Prev</a>
+    {% else %}
+      <span class="btn btn--outline btn--sm"
+            style="opacity:0.4; cursor:not-allowed;">← Prev</span>
+    {% endif %}
+
+    {# Page number buttons #}
+    {% for p in pagination.iter_pages(left_edge=1, right_edge=1,
+                                       left_current=2, right_current=2) %}
+      {% if p %}
+        <a href="?filter={{ filter }}&page={{ p }}"
+           class="btn btn--sm {% if p == pagination.page %}btn--primary{% else %}btn--outline{% endif %}">
+          {{ p }}
+        </a>
+      {% else %}
+        <span style="padding:6px 4px; color:var(--ink-muted);">…</span>
+      {% endif %}
+    {% endfor %}
+
+    {# Next button #}
+    {% if pagination.has_next %}
+      <a href="?filter={{ filter }}&page={{ pagination.next_num }}"
+         class="btn btn--outline btn--sm">Next →</a>
+    {% else %}
+      <span class="btn btn--outline btn--sm"
+            style="opacity:0.4; cursor:not-allowed;">Next →</span>
+    {% endif %}
+
+  </div>
+</div>
+{% endif %}
+
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+<script>
+  const events = {{ calendar_events_json | safe }};
+  const cal    = new FullCalendar.Calendar(document.getElementById('calendar'), {
+    initialView: 'timeGridWeek',
+    headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay' },
+    height: 600,
+    events: events,
+    eventClassNames: function(arg) { return ['status-' + arg.event.extendedProps.status]; },
+    eventClick: function(info) {
+      window.location = '/business/appointments/' + info.event.extendedProps.apptID;
+    }
+  });
+  cal.render();
+</script>
+{% endblock %}

@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}My Dashboard — ClockWise{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <p class="page-header__eyebrow">Client Portal</p>
+    <h1 class="page-header__title">Welcome back{% if client %}, {{ client.first_name }}{% endif %}.</h1>
+    <p class="page-header__sub">Here's a summary of your upcoming activity.</p>
+  </div>
+  <a href="/client/book" class="btn btn--gold btn--lg">+ Book Appointment</a>
+</div>
+
+<!-- Stat Cards -->
+<div class="dashboard-grid">
+  <div class="stat-card">
+    <p class="stat-card__label">Upcoming</p>
+    <p class="stat-card__value">{{ upcoming_count }}</p>
+    <p class="stat-card__sub">appointments scheduled</p>
+  </div>
+  <div class="stat-card">
+    <p class="stat-card__label">Total Visits</p>
+    <p class="stat-card__value">{{ total_count }}</p>
+    <p class="stat-card__sub">all time</p>
+  </div>
+  <div class="stat-card">
+    <p class="stat-card__label">Next Appointment</p>
+    <p class="stat-card__value" style="font-size: 1.1rem; padding-top: 4px;">
+      {% if next_appt %}
+        {{ next_appt.startTime.strftime('%b %d') }}
+      {% else %}
+        —
+      {% endif %}
+    </p>
+    <p class="stat-card__sub">
+      {% if next_appt %}{{ next_appt.startTime.strftime('%I:%M %p') }}{% else %}no upcoming appointments{% endif %}
+    </p>
+  </div>
+</div>
+
+<div class="content">
+  <div class="two-col" style="align-items: start;">
+
+    <!-- Upcoming Appointments -->
+    <div class="card">
+      <div class="card__header">
+        <h2 class="card__title">Upcoming Appointments</h2>
+        <a href="/client/appointments" class="btn btn--outline btn--sm">View All</a>
+      </div>
+      <div class="card__body">
+        {% if upcoming_appts %}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Service</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for appt in upcoming_appts[:5] %}
+                <tr>
+                  <td>{{ appt.startTime.strftime('%b %d, %Y') }}<br>
+                      <small style="color:var(--ink-muted);">{{ appt.startTime.strftime('%I:%M %p') }}</small></td>
+                  <td>{{ appt.service.name if appt.service else '—' }}</td>
+                  <td><span class="badge badge--{{ appt.status }}">{{ appt.status }}</span></td>
+                  <td>
+                    <a href="/client/appointments/{{ appt.apptID }}" class="btn btn--outline btn--sm">View</a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <span class="empty-state__icon">📅</span>
+            <p class="empty-state__text">No upcoming appointments.</p>
+            <a href="/client/book" class="btn btn--gold" style="margin-top:16px;">Book Now</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+
+      <div class="card">
+        <div class="card__header">
+          <h2 class="card__title">Quick Actions</h2>
+        </div>
+        <div class="card__body" style="display:flex; flex-direction:column; gap:10px;">
+          <a href="/client/book"         class="btn btn--primary btn--full">📅 Book an Appointment</a>
+          <a href="/client/appointments" class="btn btn--outline btn--full">🗂 View My Appointments</a>
+          <a href="/client/services"     class="btn btn--outline btn--full">💼 Browse Services</a>
+          <a href="/client/profile"      class="btn btn--outline btn--full">👤 Update My Profile</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__header">
+          <h2 class="card__title">My Preferences</h2>
+        </div>
+        <div class="card__body">
+          {% if preferences %}
+            <div class="appt-detail">
+              <div class="appt-detail__item">
+                <label>Preferred Service</label>
+                <span>{{ preferences.prefServiceName or '—' }}</span>
+              </div>
+              <div class="appt-detail__item">
+                <label>Preferred Time</label>
+                <span>{{ preferences.prefTime or '—' }}</span>
+              </div>
+              <div class="appt-detail__item">
+                <label>Contact Method</label>
+                <span>{{ preferences.commChannel }}</span>
+              </div>
+            </div>
+            <a href="/client/profile" class="btn btn--outline btn--sm" style="margin-top:16px;">Edit Preferences</a>
+          {% else %}
+            <p style="color:var(--ink-muted); font-size:0.9rem;">No preferences set yet.</p>
+            <a href="/client/profile" class="btn btn--outline btn--sm" style="margin-top:12px;">Set Preferences</a>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}

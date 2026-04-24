@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Manage Services — ClockWise{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <p class="page-header__eyebrow">Administrator</p>
+    <h1 class="page-header__title">Manage Services</h1>
+    <p class="page-header__sub">Add, edit, or deactivate the services you offer.</p>
+  </div>
+  <button class="btn btn--gold" onclick="openModal('add-modal')">+ Add Service</button>
+</div>
+
+<div class="content">
+  <div class="card">
+    <div class="card__body" style="padding-top:0;">
+      {% if services %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Service Name</th><th>Price</th><th>Duration</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              {% for service in services %}
+              <tr>
+                <td><strong>{{ service.name }}</strong></td>
+                <td>${{ "%.2f"|format(service.price) }}</td>
+                <td>{{ service.duration }} min</td>
+                <td>
+                  <span class="badge badge--{% if service.isActive %}active{% else %}inactive{% endif %}">
+                    {% if service.isActive %}Active{% else %}Inactive{% endif %}
+                  </span>
+                </td>
+                <td>
+                  <div style="display:flex; gap:6px;">
+                    <button class="btn btn--outline btn--sm"
+                            onclick="openEditModal({{ service.serviceID }}, '{{ service.name }}', {{ service.price }}, {{ service.duration }})">
+                      Edit
+                    </button>
+                    {% if service.isActive %}
+                    <form method="POST" action="/business/services/{{ service.serviceID }}/deactivate"
+                          onsubmit="return confirm('Deactivate this service? It will no longer appear to clients.');"
+                          style="display:inline;">
+                      <button type="submit" class="btn btn--danger btn--sm">Deactivate</button>
+                    </form>
+                    {% else %}
+                    <form method="POST" action="/business/services/{{ service.serviceID }}/activate"
+                          style="display:inline;">
+                      <button type="submit" class="btn btn--outline btn--sm">Reactivate</button>
+                    </form>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-state__icon">💼</span>
+          <p class="empty-state__text">No services yet. Add your first one.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Add Service Modal -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <h2 class="modal__title">Add New Service</h2>
+    <form method="POST" action="/business/services/add">
+      <div class="form-group">
+        <label class="form-label" for="add-name">Service Name</label>
+        <input class="form-input" type="text" id="add-name" name="service_name"
+               placeholder="e.g. Haircut" required/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="add-price">Price ($)</label>
+          <input class="form-input" type="number" id="add-price" name="price"
+                 placeholder="0.00" step="0.01" min="0" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="add-duration">Duration (minutes)</label>
+          <input class="form-input" type="number" id="add-duration" name="duration"
+                 placeholder="30" min="1" required/>
+        </div>
+      </div>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--outline" onclick="closeModal('add-modal')">Cancel</button>
+        <button type="submit" class="btn btn--primary">Add Service</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Service Modal -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <h2 class="modal__title">Edit Service</h2>
+    <form method="POST" id="edit-form" action="">
+      <div class="form-group">
+        <label class="form-label" for="edit-name">Service Name</label>
+        <input class="form-input" type="text" id="edit-name" name="service_name" required/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="edit-price">Price ($)</label>
+          <input class="form-input" type="number" id="edit-price" name="price"
+                 step="0.01" min="0" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="edit-duration">Duration (minutes)</label>
+          <input class="form-input" type="number" id="edit-duration" name="duration"
+                 min="1" required/>
+        </div>
+      </div>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--outline" onclick="closeModal('edit-modal')">Cancel</button>
+        <button type="submit" class="btn btn--primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/forms.js') }}"></script>
+{% endblock %}

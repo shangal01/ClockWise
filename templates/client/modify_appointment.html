@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Reschedule Appointment — ClockWise{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css" rel="stylesheet"/>
+<style>
+  .time-slots   { display:grid; grid-template-columns:1fr 1fr; gap:8px; max-height:260px; overflow-y:auto; }
+  .time-slot    { padding:10px; border:1px solid var(--cream-mid); border-radius:var(--radius-md); cursor:pointer; font-size:0.85rem; text-align:center; transition:all var(--transition); background:var(--white); }
+  .time-slot:hover     { border-color:var(--gold); background:var(--gold-pale); color:var(--ink); }
+  .time-slot.selected  { border-color:var(--gold); background:var(--gold);      color:var(--white); }
+  .time-slot.unavailable { opacity:0.4; cursor:not-allowed; background:var(--cream-dark); }
+  .fc .fc-button-primary { background:var(--ink) !important; border-color:var(--ink) !important; font-family:var(--font-body); }
+  .fc .fc-daygrid-day.fc-day-today { background:var(--gold-pale) !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <p class="page-header__eyebrow">Client Portal</p>
+    <h1 class="page-header__title">Reschedule Appointment</h1>
+    <p class="page-header__sub">Choose a new date and time for your {{ appt.service.name if appt.service else 'appointment' }}.</p>
+  </div>
+  <a href="/client/appointments/{{ appt.apptID }}" class="btn btn--outline">← Back</a>
+</div>
+
+<div class="content">
+
+  <!-- Current Booking Info -->
+  <div class="card" style="margin-bottom:24px;">
+    <div class="card__body">
+      <p style="font-size:0.8rem; font-weight:500; letter-spacing:0.06em; text-transform:uppercase; color:var(--ink-muted); margin-bottom:8px;">
+        Current Booking
+      </p>
+      <div class="appt-detail">
+        <div class="appt-detail__item">
+          <label>Service</label>
+          <span>{{ appt.service.name if appt.service else '—' }}</span>
+        </div>
+        <div class="appt-detail__item">
+          <label>Current Date</label>
+          <span>{{ appt.startTime.strftime('%B %d, %Y at %I:%M %p') }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <form method="POST" action="/client/appointments/{{ appt.apptID }}/modify" id="modify-form">
+    <div style="display:grid; grid-template-columns:1fr 360px; gap:24px; align-items:start;">
+
+      <!-- Calendar -->
+      <div class="card">
+        <div class="card__body">
+          <h3 style="font-family:var(--font-display); font-size:1.1rem; margin-bottom:16px;">
+            Pick a New Date
+          </h3>
+          <div id="calendar"></div>
+        </div>
+      </div>
+
+      <!-- Time Slots + Confirm -->
+      <div style="display:flex; flex-direction:column; gap:20px;">
+
+        <div class="card">
+          <div class="card__header"><h2 class="card__title">Pick a New Time</h2></div>
+          <div class="card__body">
+            <div id="time-slots-wrap">
+              <p style="color:var(--ink-muted); font-size:0.9rem;">Select a date first.</p>
+            </div>
+            <input type="hidden" name="start_time" id="start_time"/>
+            <input type="hidden" name="end_time"   id="end_time"/>
+          </div>
+        </div>
+
+        <div class="card" id="confirm-card" style="display:none;">
+          <div class="card__header"><h2 class="card__title">Confirm Change</h2></div>
+          <div class="card__body">
+            <div class="appt-detail" style="margin-bottom:20px;">
+              <div class="appt-detail__item">
+                <label>New Date</label>
+                <span id="new-date-label">—</span>
+              </div>
+              <div class="appt-detail__item">
+                <label>New Time</label>
+                <span id="new-time-label">—</span>
+              </div>
+            </div>
+            <button type="submit" class="btn btn--gold btn--full">Confirm Reschedule</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </form>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+<script src="{{ url_for('static', filename='js/calendar.js') }}"></script>
+<script>
+  var availableSlots = {{ available_slots_json | safe }};
+  var selectedDate   = null;
+
+  initBookingCalendar('calendar', function(dateStr) {
+    selectedDate = dateStr;
+    renderTimeSlots(dateStr, availableSlots, 'time-slots-wrap', function(el, start, end, label) {
+      document.getElementById('start_time').value           = start;
+      document.getElementById('end_time').value             = end;
+      document.getElementById('new-date-label').textContent = selectedDate;
+      document.getElementById('new-time-label').textContent = label;
+      document.getElementById('confirm-card').style.display = 'block';
+    });
+  });
+</script>
+{% endblock %}

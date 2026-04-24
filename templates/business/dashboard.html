@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Business Dashboard — ClockWise{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <p class="page-header__eyebrow">Business Portal</p>
+    <h1 class="page-header__title">Dashboard</h1>
+    <p class="page-header__sub">{{ today.strftime('%A, %B %d, %Y') }}</p>
+  </div>
+  <a href="/business/appointments/new" class="btn btn--gold btn--lg">+ New Appointment</a>
+</div>
+
+<!-- Stat Cards -->
+<div class="dashboard-grid">
+  <div class="stat-card">
+    <p class="stat-card__label">Today's Appointments</p>
+    <p class="stat-card__value">{{ today_count }}</p>
+    <p class="stat-card__sub">scheduled for today</p>
+  </div>
+  <div class="stat-card">
+    <p class="stat-card__label">This Week</p>
+    <p class="stat-card__value">{{ week_count }}</p>
+    <p class="stat-card__sub">appointments this week</p>
+  </div>
+  <div class="stat-card">
+    <p class="stat-card__label">Total Clients</p>
+    <p class="stat-card__value">{{ client_count }}</p>
+    <p class="stat-card__sub">registered clients</p>
+  </div>
+  <div class="stat-card">
+    <p class="stat-card__label">Monthly Revenue</p>
+    <p class="stat-card__value" style="font-size:1.5rem;">${{ "%.0f"|format(monthly_revenue) }}</p>
+    <p class="stat-card__sub">this month (completed)</p>
+  </div>
+</div>
+
+<div class="content">
+  <div class="two-col" style="align-items:start;">
+
+    <!-- Today's Schedule -->
+    <div class="card">
+      <div class="card__header">
+        <h2 class="card__title">Today's Schedule</h2>
+        <a href="/business/appointments" class="btn btn--outline btn--sm">Full Calendar</a>
+      </div>
+      <div class="card__body">
+        {% if todays_appts %}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Time</th><th>Client</th><th>Service</th><th>Status</th><th></th></tr>
+              </thead>
+              <tbody>
+                {% for appt in todays_appts %}
+                <tr>
+                  <td>{{ appt.startTime.strftime('%I:%M %p') }}</td>
+                  <td>{{ appt.client.email if appt.client else '—' }}</td>
+                  <td>{{ appt.service.name if appt.service else '—' }}</td>
+                  <td><span class="badge badge--{{ appt.status }}">{{ appt.status }}</span></td>
+                  <td><a href="/business/appointments/{{ appt.apptID }}" class="btn btn--outline btn--sm">View</a></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state" style="padding:30px 0;">
+            <span class="empty-state__icon">📅</span>
+            <p class="empty-state__text">No appointments today.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Quick Links -->
+    <div style="display:flex; flex-direction:column; gap:20px;">
+      <div class="card">
+        <div class="card__header"><h2 class="card__title">Quick Actions</h2></div>
+        <div class="card__body" style="display:flex; flex-direction:column; gap:10px;">
+          <a href="/business/appointments/new" class="btn btn--primary btn--full">📅 Add Appointment</a>
+          <a href="/business/customers"        class="btn btn--outline btn--full">👥 View Customers</a>
+          {% if session.get('role') == 'administrator' %}
+          <a href="/business/availability"     class="btn btn--outline btn--full">🕒 Manage Hours</a>
+          <a href="/business/services"         class="btn btn--outline btn--full">⚙️ Manage Services</a>
+          <a href="/business/analytics"        class="btn btn--outline btn--full">📊 View Analytics</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Recent Clients -->
+      <div class="card">
+        <div class="card__header">
+          <h2 class="card__title">Recent Clients</h2>
+          <a href="/business/customers" class="btn btn--outline btn--sm">All</a>
+        </div>
+        <div class="card__body" style="padding-top:8px;">
+          {% if recent_clients %}
+            {% for client in recent_clients[:5] %}
+            <a href="/business/customers/{{ client.clientID }}"
+               style="display:flex; align-items:center; gap:12px; padding:10px 0;
+                      border-bottom:1px solid var(--cream-dark); text-decoration:none; color:var(--ink);">
+              <div style="width:36px; height:36px; border-radius:50%; background:var(--gold-pale);
+                          display:flex; align-items:center; justify-content:center;
+                          font-family:var(--font-display); color:var(--gold); font-size:0.95rem;">
+                {{ client.email[0].upper() }}
+              </div>
+              <div>
+                <p style="font-size:0.9rem; font-weight:500; margin:0;">{{ client.email }}</p>
+                <p style="font-size:0.78rem; color:var(--ink-muted); margin:0;">{{ client.phone or 'No phone' }}</p>
+              </div>
+            </a>
+            {% endfor %}
+          {% else %}
+            <p style="color:var(--ink-muted); font-size:0.9rem;">No clients yet.</p>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}

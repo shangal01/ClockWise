@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Access Denied — ClockWise{% endblock %}
+
+{% block content %}
+<div style="display:flex; align-items:center; justify-content:center;
+            min-height:calc(100vh - var(--nav-h)); padding:40px 20px; text-align:center;">
+  <div>
+    <p style="font-family:var(--font-display); font-size:6rem; color:var(--cream-mid);
+              line-height:1; margin-bottom:8px;">403</p>
+    <h1 style="font-size:1.8rem; margin-bottom:12px;">Access denied.</h1>
+    <p style="color:var(--ink-muted); margin-bottom:32px;">
+      You don't have permission to view this page.
+    </p>
+    <a href="/" class="btn btn--primary btn--lg">Go Home</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}{% if appt %}Edit Appointment{% else %}New Appointment{% endif %} — ClockWise{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <p class="page-header__eyebrow">Business Portal</p>
+    <h1 class="page-header__title">{% if appt %}Edit Appointment{% else %}New Appointment{% endif %}</h1>
+  </div>
+  <a href="/business/appointments" class="btn btn--outline">← Back</a>
+</div>
+
+<div class="content">
+  <div class="card content--narrow">
+    <div class="card__body">
+      <form method="POST"
+            action="{% if appt %}/business/appointments/{{ appt.apptID }}/edit{% else %}/business/appointments/new{% endif %}">
+
+        <div class="form-group">
+          <label class="form-label" for="client_id">Client</label>
+          <select class="form-select" id="client_id" name="client_id" required>
+            <option value="">— Select a client —</option>
+            {% for client in clients %}
+            <option value="{{ client.clientID }}"
+              {% if appt and appt.clientID == client.clientID %}selected{% endif %}>
+              {{ client.email }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="service_id">Service</label>
+          <select class="form-select" id="service_id" name="service_id" required>
+            <option value="">— Select a service —</option>
+            {% for service in services %}
+            <option value="{{ service.serviceID }}" data-duration="{{ service.duration }}"
+              {% if appt and appt.serviceID == service.serviceID %}selected{% endif %}>
+              {{ service.name }} — ${{ "%.2f"|format(service.price) }} ({{ service.duration }} min)
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="start_time">Start Date &amp; Time</label>
+            <input class="form-input" type="datetime-local" id="start_time" name="start_time"
+                   value="{% if appt %}{{ appt.startTime.strftime('%Y-%m-%dT%H:%M') }}{% endif %}"
+                   required/>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="end_time">End Date &amp; Time</label>
+            <input class="form-input" type="datetime-local" id="end_time" name="end_time"
+                   value="{% if appt %}{{ appt.endTime.strftime('%Y-%m-%dT%H:%M') }}{% endif %}"
+                   required/>
+            <p class="form-hint">Auto-calculated from service duration.</p>
+          </div>
+        </div>
+
+        {% if appt %}
+        <div class="form-group">
+          <label class="form-label" for="status">Status</label>
+          <select class="form-select" id="status" name="status">
+            <option value="confirmed" {% if appt.status == 'confirmed' %}selected{% endif %}>Confirmed</option>
+            <option value="modified"  {% if appt.status == 'modified'  %}selected{% endif %}>Modified</option>
+            <option value="completed" {% if appt.status == 'completed' %}selected{% endif %}>Completed</option>
+            <option value="cancelled" {% if appt.status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+          </select>
+        </div>
+        {% endif %}
+
+        <div style="display:flex; gap:10px; margin-top:8px;">
+          <button type="submit" class="btn btn--primary">
+            {% if appt %}Save Changes{% else %}Create Appointment{% endif %}
+          </button>
+          <a href="/business/appointments" class="btn btn--outline">Cancel</a>
+        </div>
+
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Auto-fill end time when start time + service are selected
+  const startEl   = document.getElementById('start_time');
+  const endEl     = document.getElementById('end_time');
+  const serviceEl = document.getElementById('service_id');
+
+  function calcEndTime() {
+    const start    = startEl.value;
+    const selected = serviceEl.options[serviceEl.selectedIndex];
+    const duration = parseInt(selected.dataset.duration || 0);
+    if (!start || !duration) return;
+    const startDate = new Date(start);
+    const endDate   = new Date(startDate.getTime() + duration * 60000);
+    // Format for datetime-local
+    const pad = n => n.toString().padStart(2, '0');
+    endEl.value = `${endDate.getFullYear()}-${pad(endDate.getMonth()+1)}-${pad(endDate.getDate())}T${pad(endDate.getHours())}:${pad(endDate.getMinutes())}`;
+  }
+
+  startEl.addEventListener('change',   calcEndTime);
+  serviceEl.addEventListener('change', calcEndTime);
+</script>
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Appointment Details — ClockWise{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <p class="page-header__eyebrow">
+      {% if session.get('role') == 'client' %}Client Portal{% else %}Business Portal{% endif %}
+    </p>
+    <h1 class="page-header__title">Appointment Details</h1>
+  </div>
+  <a href="javascript:history.back()" class="btn btn--outline">← Back</a>
+</div>
+
+<div class="content">
+  <div class="two-col" style="align-items:start;">
+
+    <!-- Detail Card -->
+    <div class="card">
+      <div class="card__header">
+        <h2 class="card__title">{{ appt.service.name if appt.service else 'Appointment' }}</h2>
+        <span class="badge badge--{{ appt.status }}">{{ appt.status }}</span>
+      </div>
+      <div class="card__body">
+        <div class="appt-detail" style="margin-bottom:24px;">
+          <div class="appt-detail__item">
+            <label>Date</label>
+            <span>{{ appt.startTime.strftime('%B %d, %Y') }}</span>
+          </div>
+          <div class="appt-detail__item">
+            <label>Time</label>
+            <span>{{ appt.startTime.strftime('%I:%M %p') }} — {{ appt.endTime.strftime('%I:%M %p') }}</span>
+          </div>
+          <div class="appt-detail__item">
+            <label>Service</label>
+            <span>{{ appt.service.name if appt.service else '—' }}</span>
+          </div>
+          <div class="appt-detail__item">
+            <label>Price</label>
+            <span>${{ "%.2f"|format(appt.service.price) if appt.service else '—' }}</span>
+          </div>
+          <div class="appt-detail__item">
+            <label>Duration</label>
+            <span>{{ appt.service.duration if appt.service else '—' }} min</span>
+          </div>
+          {% if session.get('role') != 'client' %}
+          <div class="appt-detail__item">
+            <label>Client</label>
+            <span>{{ appt.client.email if appt.client else '—' }}</span>
+          </div>
+          {% endif %}
+          <div class="appt-detail__item">
+            <label>Staff</label>
+            <span>{{ appt.staff.email if appt.staff else '—' }}</span>
+          </div>
+          <div class="appt-detail__item">
+            <label>Booking ID</label>
+            <span style="color:var(--ink-muted); font-size:0.85rem;">#{{ appt.apptID }}</span>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        {% if appt.status not in ['cancelled', 'completed'] %}
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          {% if session.get('role') == 'client' %}
+            <a href="/client/appointments/{{ appt.apptID }}/modify" class="btn btn--outline">
+              Reschedule
+            </a>
+            <form method="POST" action="/client/appointments/{{ appt.apptID }}/cancel"
+                  onsubmit="return confirm('Are you sure you want to cancel?');">
+              <button type="submit" class="btn btn--danger">Cancel Appointment</button>
+            </form>
+          {% else %}
+            <a href="/business/appointments/{{ appt.apptID }}/edit" class="btn btn--outline">
+              Edit Appointment
+            </a>
+            <form method="POST" action="/business/appointments/{{ appt.apptID }}/cancel"
+                  onsubmit="return confirm('Cancel this appointment?');">
+              <button type="submit" class="btn btn--danger">Cancel</button>
+            </form>
+            {% if appt.status == 'confirmed' or appt.status == 'modified' %}
+            <form method="POST" action="/business/appointments/{{ appt.apptID }}/complete">
+              <button type="submit" class="btn btn--primary">Mark Complete</button>
+            </form>
+            {% endif %}
+          {% endif %}
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+
+    <!-- Notification History -->
+    <div class="card">
+      <div class="card__header"><h2 class="card__title">Notifications Sent</h2></div>
+      <div class="card__body" style="padding-top:0;">
+        {% if notifications %}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Type</th><th>Channel</th><th>Sent At</th></tr>
+              </thead>
+              <tbody>
+                {% for n in notifications %}
+                <tr>
+                  <td>
+                    <span class="badge badge--confirmed" style="text-transform:capitalize;">
+                      {{ n.notifType }}
+                    </span>
+                  </td>
+                  <td>{{ n.channel }}</td>
+                  <td>
+                    {% if n.sentAt %}
+                      {{ n.sentAt.strftime('%b %d, %Y %I:%M %p') }}
+                    {% else %}
+                      <span style="color:var(--ink-muted);">Scheduled</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state" style="padding:24px 0;">
+            <span class="empty-state__icon">🔔</span>
+            <p class="empty-state__text">No notifications sent yet.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

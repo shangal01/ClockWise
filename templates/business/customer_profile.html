@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Client Profile — ClockWise{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <p class="page-header__eyebrow">Customer Database</p>
+    <h1 class="page-header__title">{{ client.email }}</h1>
+    <p class="page-header__sub">Client since {{ client.created_at.strftime('%B %Y') if client.created_at else 'unknown' }}</p>
+  </div>
+  <a href="/business/customers" class="btn btn--outline">← All Clients</a>
+</div>
+
+<div class="content">
+  <div class="two-col" style="align-items:start;">
+
+    <!-- Info + Notes -->
+    <div style="display:flex; flex-direction:column; gap:20px;">
+
+      <div class="card">
+        <div class="card__header"><h2 class="card__title">Contact Info</h2></div>
+        <div class="card__body">
+          <div class="appt-detail">
+            <div class="appt-detail__item">
+              <label>Email</label><span>{{ client.email }}</span>
+            </div>
+            <div class="appt-detail__item">
+              <label>Phone</label><span>{{ client.phone or '—' }}</span>
+            </div>
+            <div class="appt-detail__item">
+              <label>Contact Preference</label><span>{{ client.commPref or '—' }}</span>
+            </div>
+            <div class="appt-detail__item">
+              <label>Total Visits</label><span>{{ appointments|length }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div class="card">
+        <div class="card__header"><h2 class="card__title">Staff Notes</h2></div>
+        <div class="card__body">
+          {% if client.notes %}
+            <div style="white-space:pre-wrap; font-size:0.9rem; color:var(--ink-soft);
+                        background:var(--cream); border-radius:var(--radius-md); padding:14px;
+                        margin-bottom:16px; line-height:1.7;">{{ client.notes }}</div>
+          {% else %}
+            <p style="color:var(--ink-muted); font-size:0.9rem; margin-bottom:16px;">No notes yet.</p>
+          {% endif %}
+
+          <form method="POST" action="/business/customers/{{ client.clientID }}/note">
+            <div class="form-group">
+              <label class="form-label" for="note_text">Add Note</label>
+              <textarea class="form-textarea" id="note_text" name="note_text"
+                        placeholder="Enter a note about this client..."
+                        style="min-height:80px;"></textarea>
+            </div>
+            <button type="submit" class="btn btn--primary btn--sm">Add Note</button>
+          </form>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Appointment History -->
+    <div class="card">
+      <div class="card__header">
+        <h2 class="card__title">Appointment History</h2>
+        <a href="/business/appointments/new?client={{ client.clientID }}" class="btn btn--gold btn--sm">
+          + New
+        </a>
+      </div>
+      <div class="card__body" style="padding-top:0;">
+        {% if appointments %}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Date</th><th>Service</th><th>Status</th><th></th></tr>
+              </thead>
+              <tbody>
+                {% for appt in appointments %}
+                <tr>
+                  <td>
+                    {{ appt.startTime.strftime('%b %d, %Y') }}<br>
+                    <small style="color:var(--ink-muted);">{{ appt.startTime.strftime('%I:%M %p') }}</small>
+                  </td>
+                  <td>{{ appt.service.name if appt.service else '—' }}</td>
+                  <td><span class="badge badge--{{ appt.status }}">{{ appt.status }}</span></td>
+                  <td>
+                    <a href="/business/appointments/{{ appt.apptID }}" class="btn btn--outline btn--sm">View</a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state" style="padding:30px 0;">
+            <span class="empty-state__icon">📅</span>
+            <p class="empty-state__text">No appointments yet.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

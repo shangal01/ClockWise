@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Availability Management — ClockWise{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <p class="page-header__eyebrow">Administrator</p>
+    <h1 class="page-header__title">Availability Management</h1>
+    <p class="page-header__sub">Set business hours and block off time slots or full days.</p>
+  </div>
+</div>
+
+<div class="content">
+  <div class="two-col" style="align-items:start;">
+
+    <!-- Business Hours -->
+    <div class="card">
+      <div class="card__header"><h2 class="card__title">Business Hours</h2></div>
+      <div class="card__body">
+        <form method="POST" action="/business/availability/hours">
+          {% set days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] %}
+          {% for day in days %}
+          <div style="display:flex; align-items:center; gap:12px; padding:10px 0;
+                      border-bottom:1px solid var(--cream-dark);">
+            <span style="width:100px; font-size:0.9rem; font-weight:500; color:var(--ink);">{{ day }}</span>
+
+            <label style="display:flex; align-items:center; gap:6px; font-size:0.85rem; color:var(--ink-muted);">
+              <input type="checkbox" name="open_{{ day|lower }}"
+                     {% if hours and hours[day|lower] and hours[day|lower].isOpen %}checked{% endif %}
+                     onchange="toggleDay('{{ day|lower }}', this.checked)"/>
+              Open
+            </label>
+
+            <div id="times-{{ day|lower }}"
+                 style="display:flex; gap:8px; align-items:center; flex:1;
+                        {% if not (hours and hours[day|lower] and hours[day|lower].isOpen) %}opacity:0.4; pointer-events:none;{% endif %}">
+              <input class="form-input" type="time" name="start_{{ day|lower }}"
+                     value="{{ hours[day|lower].startTime if hours and hours[day|lower] else '09:00' }}"
+                     style="flex:1;"/>
+              <span style="color:var(--ink-muted); font-size:0.85rem;">to</span>
+              <input class="form-input" type="time" name="end_{{ day|lower }}"
+                     value="{{ hours[day|lower].endTime if hours and hours[day|lower] else '17:00' }}"
+                     style="flex:1;"/>
+            </div>
+          </div>
+          {% endfor %}
+
+          <button type="submit" class="btn btn--primary" style="margin-top:20px;">
+            Save Business Hours
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:20px;">
+
+      <!-- Block a Time Slot -->
+      <div class="card">
+        <div class="card__header"><h2 class="card__title">Block a Time Slot</h2></div>
+        <div class="card__body">
+          <form method="POST" action="/business/availability/block">
+
+            <div class="form-group">
+              <label class="form-label" for="block-date">Date</label>
+              <input class="form-input" type="date" id="block-date" name="block_date" required/>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:16px;">
+              <input type="checkbox" id="block-full-day" name="full_day"
+                     onchange="toggleFullDay(this.checked)"/>
+              <label for="block-full-day" style="font-size:0.9rem; color:var(--ink-soft);">
+                Block entire day
+              </label>
+            </div>
+
+            <div id="time-range-inputs">
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="block-start">Start Time</label>
+                  <input class="form-input" type="time" id="block-start" name="start_time"/>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="block-end">End Time</label>
+                  <input class="form-input" type="time" id="block-end" name="end_time"/>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="block-reason">Reason (optional)</label>
+              <input class="form-input" type="text" id="block-reason" name="reason"
+                     placeholder="e.g. Staff meeting, Holiday"/>
+            </div>
+
+            <button type="submit" class="btn btn--danger">Block Time</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Currently Blocked Slots -->
+      <div class="card">
+        <div class="card__header"><h2 class="card__title">Blocked Slots</h2></div>
+        <div class="card__body" style="padding-top:0;">
+          {% if blocked_slots %}
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Date</th><th>Time</th><th>Reason</th><th></th></tr>
+                </thead>
+                <tbody>
+                  {% for slot in blocked_slots %}
+                  <tr>
+                    <td>{{ slot.date }}</td>
+                    <td>
+                      {% if slot.startTime.strftime('%H:%M') == '00:00' and slot.endTime.strftime('%H:%M') == '23:59' %}
+                        All day
+                      {% else %}
+                        {{ slot.startTime.strftime('%I:%M %p') }} — {{ slot.endTime.strftime('%I:%M %p') }}
+                      {% endif %}
+                    </td>
+                    <td style="color:var(--ink-muted);">{{ slot.reason or '—' }}</td>
+                    <td>
+                      <form method="POST" action="/business/availability/{{ slot.availID }}/unblock"
+                            style="display:inline;">
+                        <button type="submit" class="btn btn--outline btn--sm">Unblock</button>
+                      </form>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="empty-state" style="padding:24px 0;">
+              <span class="empty-state__icon">✅</span>
+              <p class="empty-state__text">No blocked slots.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/forms.js') }}"></script>
+{% endblock %}

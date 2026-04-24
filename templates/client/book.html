@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Book an Appointment — ClockWise{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css" rel="stylesheet"/>
+<style>
+  .book-layout { display: grid; grid-template-columns: 1fr 360px; gap: 24px; align-items: start; }
+  #calendar-wrap { background: var(--white); border-radius: var(--radius-lg); border: 1px solid var(--cream-mid); padding: 24px; }
+  .fc .fc-button-primary          { background: var(--ink) !important; border-color: var(--ink) !important; font-family: var(--font-body); }
+  .fc .fc-button-primary:hover    { background: var(--ink-soft) !important; }
+  .fc .fc-daygrid-day.fc-day-today { background: var(--gold-pale) !important; }
+  .fc-event { background: var(--gold) !important; border-color: var(--gold) !important; font-size: 0.75rem; }
+  .time-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 300px; overflow-y: auto; }
+  .time-slot {
+    padding: 10px; border: 1px solid var(--cream-mid); border-radius: var(--radius-md);
+    cursor: pointer; font-size: 0.85rem; text-align: center; transition: all var(--transition);
+    background: var(--white);
+  }
+  .time-slot:hover    { border-color: var(--gold); background: var(--gold-pale); color: var(--ink); }
+  .time-slot.selected { border-color: var(--gold); background: var(--gold); color: var(--white); }
+  .time-slot.unavailable { opacity: 0.4; cursor: not-allowed; background: var(--cream-dark); }
+  @media (max-width: 900px) { .book-layout { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <p class="page-header__eyebrow">Client Portal</p>
+    <h1 class="page-header__title">Book an Appointment</h1>
+    <p class="page-header__sub">Select a service, then choose your preferred date and time.</p>
+  </div>
+</div>
+
+<div class="content">
+  <form method="POST" action="/client/book" id="booking-form">
+
+    <!-- Step 1: Service -->
+    <div class="card" style="margin-bottom:24px;">
+      <div class="card__header"><h2 class="card__title">1 — Choose a Service</h2></div>
+      <div class="card__body">
+        <div class="three-col">
+          {% for service in services %}
+          <label class="service-option" style="
+            display:block; padding:20px; border:1px solid var(--cream-mid);
+            border-radius:var(--radius-lg); cursor:pointer; transition:all var(--transition);
+          ">
+            <input type="radio" name="service_id" value="{{ service.serviceID }}"
+                   style="display:none;" class="service-radio"
+                   {% if loop.first %}checked{% endif %}/>
+            <strong style="display:block; font-family:var(--font-display); font-size:1.05rem; margin-bottom:4px;">
+              {{ service.name }}
+            </strong>
+            <span style="color:var(--gold); font-weight:500;">${{ "%.2f"|format(service.price) }}</span>
+            <span style="color:var(--ink-muted); font-size:0.85rem; margin-left:8px;">· {{ service.duration }} min</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Date & Time -->
+    <div class="book-layout">
+
+      <div id="calendar-wrap">
+        <h2 style="font-family:var(--font-display); font-size:1.15rem; margin-bottom:16px;">
+          2 — Pick a Date
+        </h2>
+        <div id="calendar"></div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:20px;">
+
+        <div class="card">
+          <div class="card__header"><h2 class="card__title">3 — Pick a Time</h2></div>
+          <div class="card__body">
+            <div id="time-slots-wrap">
+              <p style="color:var(--ink-muted); font-size:0.9rem;">Select a date first.</p>
+            </div>
+            <input type="hidden" name="start_time" id="start_time"/>
+            <input type="hidden" name="end_time"   id="end_time"/>
+          </div>
+        </div>
+
+        <div class="card" id="booking-summary" style="display:none;">
+          <div class="card__header"><h2 class="card__title">Summary</h2></div>
+          <div class="card__body">
+            <div class="appt-detail" style="margin-bottom:20px;">
+              <div class="appt-detail__item">
+                <label>Service</label>
+                <span id="sum-service">—</span>
+              </div>
+              <div class="appt-detail__item">
+                <label>Date</label>
+                <span id="sum-date">—</span>
+              </div>
+              <div class="appt-detail__item">
+                <label>Time</label>
+                <span id="sum-time">—</span>
+              </div>
+              <div class="appt-detail__item">
+                <label>Price</label>
+                <span id="sum-price">—</span>
+              </div>
+            </div>
+            <button type="submit" class="btn btn--gold btn--full btn--lg">
+              Confirm Booking
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </form>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+<script src="{{ url_for('static', filename='js/calendar.js') }}"></script>
+<script src="{{ url_for('static', filename='js/forms.js') }}"></script>
+<script>
+  /* Flask-injected data — must stay inline */
+  var services       = {{ services_json       | safe }};
+  var availableSlots = {{ available_slots_json | safe }};
+  var selectedDate   = null;
+
+  /* Init calendar using calendar.js */
+  initBookingCalendar('calendar', function(dateStr) {
+    selectedDate = dateStr;
+    renderTimeSlots(dateStr, availableSlots, 'time-slots-wrap', function(el, start, end, label) {
+      document.getElementById('start_time').value = start;
+      document.getElementById('end_time').value   = end;
+      updateBookingSummary(services, selectedDate);
+    });
+  });
+
+  /* Re-run summary when service selection changes */
+  document.querySelectorAll('.service-radio').forEach(function(radio) {
+    radio.addEventListener('change', function() {
+      updateBookingSummary(services, selectedDate);
+    });
+  });
+</script>
+{% endblock %}

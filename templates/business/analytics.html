@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Analytics — ClockWise{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  .chart-wrap {
+    position: relative;
+    height: 280px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <p class="page-header__eyebrow">Administrator</p>
+    <h1 class="page-header__title">Analytics &amp; Reporting</h1>
+    <p class="page-header__sub">Business performance at a glance.</p>
+  </div>
+  <!-- Date Range Filter -->
+  <form method="GET" action="/business/analytics" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+    <div>
+      <label class="form-label" style="margin-bottom:4px;">From</label>
+      <input class="form-input" type="date" name="start" value="{{ period_start }}" style="width:150px;"/>
+    </div>
+    <div>
+      <label class="form-label" style="margin-bottom:4px;">To</label>
+      <input class="form-input" type="date" name="end" value="{{ period_end }}" style="width:150px;"/>
+    </div>
+    <button type="submit" class="btn btn--primary">Apply</button>
+    <a href="/business/analytics/export?start={{ period_start }}&end={{ period_end }}"
+       class="btn btn--outline">⬇ Export CSV</a>
+  </form>
+</div>
+
+<!-- Summary Stats -->
+<div class="dashboard-grid">
+  <div class="stat-card">
+    <p class="stat-card__label">Total Revenue</p>
+    <p class="stat-card__value">${{ "%.2f"|format(report.totalRevenue) }}</p>
+    <p class="stat-card__sub">{{ period_start }} — {{ period_end }}</p>
+  </div>
+  <div class="stat-card">
+    <p class="stat-card__label">Total Bookings</p>
+    <p class="stat-card__value">{{ report.totalBookings }}</p>
+    <p class="stat-card__sub">non-cancelled appointments</p>
+  </div>
+  <div class="stat-card">
+    <p class="stat-card__label">Cancellation Rate</p>
+    <p class="stat-card__value">{{ "%.1f"|format(report.cancellationRate) }}%</p>
+    <p class="stat-card__sub">of all appointments</p>
+  </div>
+  <div class="stat-card">
+    <p class="stat-card__label">Top Service</p>
+    <p class="stat-card__value" style="font-size:1.1rem; padding-top:6px;">
+      {% if trending_services %}{{ trending_services[0].name }}{% else %}—{% endif %}
+    </p>
+    <p class="stat-card__sub">
+      {% if trending_services %}{{ trending_services[0].bookings }} bookings{% endif %}
+    </p>
+  </div>
+</div>
+
+<div class="content">
+  <div class="two-col" style="align-items:start;">
+
+    <!-- Revenue Chart -->
+    <div class="card">
+      <div class="card__header"><h2 class="card__title">Revenue Over Time</h2></div>
+      <div class="card__body">
+        <div class="chart-wrap">
+          <canvas id="revenue-chart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bookings by Status Chart -->
+    <div class="card">
+      <div class="card__header"><h2 class="card__title">Bookings by Status</h2></div>
+      <div class="card__body">
+        <div class="chart-wrap">
+          <canvas id="status-chart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trending Services Table -->
+    <div class="card" style="grid-column: 1 / -1;">
+      <div class="card__header"><h2 class="card__title">Services by Booking Volume</h2></div>
+      <div class="card__body" style="padding-top:0;">
+        {% if trending_services %}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Rank</th><th>Service</th><th>Bookings</th><th>Revenue</th><th>Share</th></tr>
+              </thead>
+              <tbody>
+                {% for svc in trending_services %}
+                <tr>
+                  <td style="color:var(--gold); font-family:var(--font-display);">
+                    #{{ loop.index }}
+                  </td>
+                  <td><strong>{{ svc.name }}</strong></td>
+                  <td>{{ svc.bookings }}</td>
+                  <td>${{ "%.2f"|format(svc.revenue) }}</td>
+                  <td>
+                    <!-- Mini bar -->
+                    <div style="background:var(--cream-mid); border-radius:99px; height:6px; width:120px; overflow:hidden;">
+                      <div style="background:var(--gold); height:100%; border-radius:99px;
+                                  width:{{ ((svc.bookings / trending_services[0].bookings) * 100)|int }}%;"></div>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state" style="padding:30px 0;">
+            <span class="empty-state__icon">📊</span>
+            <p class="empty-state__text">No data for this period.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Cancellation Rate by Service -->
+    <div class="card" style="grid-column: 1 / -1;">
+      <div class="card__header"><h2 class="card__title">Cancellation Rate by Service</h2></div>
+      <div class="card__body">
+        <div class="chart-wrap">
+          <canvas id="cancel-chart"></canvas>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+  /* Flask injects the chart data — charts.js handles all rendering */
+  var revenueData = {{ revenue_over_time_json      | safe }};
+  var statusData  = {{ status_breakdown_json        | safe }};
+  var cancelData  = {{ cancellation_by_service_json | safe }};
+  initAnalyticsCharts(revenueData, statusData, cancelData);
+</script>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Customer Database — ClockWise{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <p class="page-header__eyebrow">Business Portal</p>
+    <h1 class="page-header__title">Customer Database</h1>
+    <p class="page-header__sub">{{ clients|length }} registered clients</p>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- Search -->
+  <div style="margin-bottom:20px;">
+    <input class="form-input" type="text" id="search" placeholder="Search by email or phone..."
+           style="max-width:360px;" oninput="filterClients(this.value)"/>
+  </div>
+
+  <div class="card">
+    <div class="card__body" style="padding-top:0;">
+      {% if clients %}
+        <div class="table-wrap">
+          <table id="clients-table">
+            <thead>
+              <tr>
+                <th>Client</th>
+                <th>Phone</th>
+                <th>Contact Preference</th>
+                <th>Total Appointments</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for client in clients %}
+              <tr data-search="{{ client.email }} {{ client.phone or '' }}">
+                <td>
+                  <div style="display:flex; align-items:center; gap:10px;">
+                    <div style="width:32px; height:32px; border-radius:50%; background:var(--gold-pale);
+                                display:flex; align-items:center; justify-content:center;
+                                font-family:var(--font-display); color:var(--gold); font-size:0.85rem; flex-shrink:0;">
+                      {{ client.email[0].upper() }}
+                    </div>
+                    <span>{{ client.email }}</span>
+                  </div>
+                </td>
+                <td>{{ client.phone or '—' }}</td>
+                <td>{{ client.commPref or '—' }}</td>
+                <td>{{ client.appointments|length if client.appointments else 0 }}</td>
+                <td>
+                  <a href="/business/customers/{{ client.clientID }}" class="btn btn--outline btn--sm">
+                    View Profile
+                  </a>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-state__icon">👥</span>
+          <p class="empty-state__text">No clients registered yet.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/forms.js') }}"></script>
+{% endblock %}

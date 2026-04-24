@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}My Profile — ClockWise{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <p class="page-header__eyebrow">Client Portal</p>
+    <h1 class="page-header__title">My Profile</h1>
+    <p class="page-header__sub">Update your contact information and preferences.</p>
+  </div>
+</div>
+
+<div class="content">
+  <div class="two-col" style="align-items:start;">
+
+    <!-- Contact Info -->
+    <div class="card">
+      <div class="card__header"><h2 class="card__title">Contact Information</h2></div>
+      <div class="card__body">
+        <form method="POST" action="/client/profile/update">
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="first_name">First Name</label>
+              <input class="form-input" type="text" id="first_name" name="first_name"
+                     value="{{ client.first_name if client else '' }}" required/>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="last_name">Last Name</label>
+              <input class="form-input" type="text" id="last_name" name="last_name"
+                     value="{{ client.last_name if client else '' }}" required/>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="email">Email Address</label>
+            <input class="form-input" type="email" id="email" name="email"
+                   value="{{ client.email if client else '' }}" required/>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="phone">Phone Number</label>
+            <input class="form-input" type="tel" id="phone" name="phone"
+                   value="{{ client.phone if client else '' }}" required/>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="comm_pref">Preferred Contact Method</label>
+            <select class="form-select" id="comm_pref" name="comm_pref">
+              <option value="email" {% if client and client.commPref == 'email' %}selected{% endif %}>Email</option>
+              <option value="sms"   {% if client and client.commPref == 'sms'   %}selected{% endif %}>SMS</option>
+              <option value="none"  {% if client and client.commPref == 'none'  %}selected{% endif %}>No notifications</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn btn--primary">Save Changes</button>
+        </form>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:20px;">
+
+      <!-- Booking Preferences -->
+      <div class="card">
+        <div class="card__header"><h2 class="card__title">Booking Preferences</h2></div>
+        <div class="card__body">
+          <form method="POST" action="/client/preferences/update">
+
+            <div class="form-group">
+              <label class="form-label" for="pref_service">Preferred Service</label>
+              <select class="form-select" id="pref_service" name="pref_service">
+                <option value="">No preference</option>
+                {% for service in services %}
+                <option value="{{ service.serviceID }}"
+                  {% if preferences and preferences.prefService == service.serviceID %}selected{% endif %}>
+                  {{ service.name }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="pref_time">Preferred Appointment Time</label>
+              <input class="form-input" type="time" id="pref_time" name="pref_time"
+                     value="{{ preferences.prefTime if preferences else '' }}"/>
+            </div>
+
+            <button type="submit" class="btn btn--primary">Save Preferences</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Change Password -->
+      <div class="card">
+        <div class="card__header"><h2 class="card__title">Change Password</h2></div>
+        <div class="card__body">
+          <form method="POST" action="/client/profile/password" id="pw-form">
+
+            <div class="form-group">
+              <label class="form-label" for="current_password">Current Password</label>
+              <input class="form-input" type="password" id="current_password"
+                     name="current_password" required/>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="new_password">New Password</label>
+              <input class="form-input" type="password" id="new_password"
+                     name="new_password" placeholder="At least 8 characters" required/>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="confirm_new">Confirm New Password</label>
+              <input class="form-input" type="password" id="confirm_new"
+                     name="confirm_new" required/>
+              <p class="form-error" id="pw-err" style="display:none;">Passwords do not match.</p>
+            </div>
+
+            <button type="submit" class="btn btn--outline">Update Password</button>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const form = document.getElementById('pw-form');
+  const np   = document.getElementById('new_password');
+  const cn   = document.getElementById('confirm_new');
+  const err  = document.getElementById('pw-err');
+  form.addEventListener('submit', e => {
+    if (np.value !== cn.value) { e.preventDefault(); err.style.display = 'block'; cn.focus(); }
+  });
+  cn.addEventListener('input', () => { err.style.display = np.value !== cn.value ? 'block' : 'none'; });
+</script>
+{% endblock %}

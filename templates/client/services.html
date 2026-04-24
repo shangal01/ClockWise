@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Services — ClockWise{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <p class="page-header__eyebrow">Client Portal</p>
+    <h1 class="page-header__title">Our Services</h1>
+    <p class="page-header__sub">Browse what's available and book when you're ready.</p>
+  </div>
+  <a href="/client/book" class="btn btn--gold">Book an Appointment</a>
+</div>
+
+<div class="content">
+  {% if services %}
+    <div class="three-col">
+      {% for service in services %}
+      <div class="card" style="transition: transform var(--transition), box-shadow var(--transition);"
+           onmouseenter="this.style.transform='translateY(-4px)'; this.style.boxShadow='var(--shadow-md)'"
+           onmouseleave="this.style.transform=''; this.style.boxShadow=''">
+        <div class="card__body">
+          <h3 style="font-family:var(--font-display); margin-bottom:8px;">{{ service.name }}</h3>
+          <div style="display:flex; align-items:baseline; gap:8px; margin-bottom:16px;">
+            <span style="font-size:1.5rem; font-family:var(--font-display); color:var(--gold);">
+              ${{ "%.2f"|format(service.price) }}
+            </span>
+            <span style="color:var(--ink-muted); font-size:0.9rem;">· {{ service.duration }} minutes</span>
+          </div>
+          <a href="/client/book?service={{ service.serviceID }}" class="btn btn--outline btn--full">
+            Book This Service
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-state__icon">💼</span>
+      <p class="empty-state__text">No services available at the moment.</p>
+    </div>
+  {% endif %}
+</div>
+
+{% endblock %}

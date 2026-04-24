@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}My Appointments — ClockWise{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <p class="page-header__eyebrow">Client Portal</p>
+    <h1 class="page-header__title">My Appointments</h1>
+    <p class="page-header__sub">View, manage, and track all your bookings.</p>
+  </div>
+  <a href="/client/book" class="btn btn--gold">+ Book New</a>
+</div>
+
+<!-- Filter Tabs -->
+<div class="content">
+  <div style="display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap;">
+    <a href="?filter=all"       class="btn btn--sm {% if filter == 'all'       %}btn--primary{% else %}btn--outline{% endif %}">All</a>
+    <a href="?filter=upcoming"  class="btn btn--sm {% if filter == 'upcoming'  %}btn--primary{% else %}btn--outline{% endif %}">Upcoming</a>
+    <a href="?filter=completed" class="btn btn--sm {% if filter == 'completed' %}btn--primary{% else %}btn--outline{% endif %}">Completed</a>
+    <a href="?filter=cancelled" class="btn btn--sm {% if filter == 'cancelled' %}btn--primary{% else %}btn--outline{% endif %}">Cancelled</a>
+  </div>
+
+  <div class="card">
+    <div class="card__body" style="padding-top:0;">
+      {% if appointments %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date &amp; Time</th>
+                <th>Service</th>
+                <th>Duration</th>
+                <th>Staff</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for appt in appointments %}
+              <tr>
+                <td>
+                  <strong>{{ appt.startTime.strftime('%b %d, %Y') }}</strong><br>
+                  <small style="color:var(--ink-muted);">
+                    {{ appt.startTime.strftime('%I:%M %p') }} — {{ appt.endTime.strftime('%I:%M %p') }}
+                  </small>
+                </td>
+                <td>{{ appt.service.name if appt.service else '—' }}</td>
+                <td>{{ appt.service.duration if appt.service else '—' }} min</td>
+                <td>{{ appt.staff.email if appt.staff else '—' }}</td>
+                <td><span class="badge badge--{{ appt.status }}">{{ appt.status }}</span></td>
+                <td>
+                  <div style="display:flex; gap:6px;">
+                    <a href="/client/appointments/{{ appt.apptID }}" class="btn btn--outline btn--sm">View</a>
+                    {% if appt.status not in ['cancelled', 'completed'] %}
+                      <a href="/client/appointments/{{ appt.apptID }}/modify" class="btn btn--outline btn--sm">Edit</a>
+                      <form method="POST" action="/client/appointments/{{ appt.apptID }}/cancel"
+                            onsubmit="return confirm('Are you sure you want to cancel this appointment?');"
+                            style="display:inline;">
+                        <button type="submit" class="btn btn--danger btn--sm">Cancel</button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {# uses the `pagination` object passed from
+   the route and preserves the current filter
+   in the page links. #}
+
+{% if pagination and pagination.pages > 1 %}
+<div style="display:flex; align-items:center; justify-content:space-between;
+            padding: 16px 0 0; flex-wrap:wrap; gap:8px;">
+
+  <p style="font-size:0.85rem; color:var(--ink-muted);">
+    Showing {{ ((pagination.page - 1) * pagination.per_page) + 1 }}
+    –
+    {{ [pagination.page * pagination.per_page, pagination.total] | min }}
+    of {{ pagination.total }} appointments
+  </p>
+
+  <div style="display:flex; gap:6px;">
+
+    {# Previous button #}
+    {% if pagination.has_prev %}
+      <a href="?filter={{ filter }}&page={{ pagination.prev_num }}"
+         class="btn btn--outline btn--sm">← Prev</a>
+    {% else %}
+      <span class="btn btn--outline btn--sm"
+            style="opacity:0.4; cursor:not-allowed;">← Prev</span>
+    {% endif %}
+
+    {# Page number buttons #}
+    {% for p in pagination.iter_pages(left_edge=1, right_edge=1,
+                                       left_current=2, right_current=2) %}
+      {% if p %}
+        <a href="?filter={{ filter }}&page={{ p }}"
+           class="btn btn--sm {% if p == pagination.page %}btn--primary{% else %}btn--outline{% endif %}">
+          {{ p }}
+        </a>
+      {% else %}
+        <span style="padding:6px 4px; color:var(--ink-muted);">…</span>
+      {% endif %}
+    {% endfor %}
+
+    {# Next button #}
+    {% if pagination.has_next %}
+      <a href="?filter={{ filter }}&page={{ pagination.next_num }}"
+         class="btn btn--outline btn--sm">Next →</a>
+    {% else %}
+      <span class="btn btn--outline btn--sm"
+            style="opacity:0.4; cursor:not-allowed;">Next →</span>
+    {% endif %}
+
+  </div>
+</div>
+{% endif %}
+
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-state__icon">📅</span>
+          <p class="empty-state__text">No appointments found.</p>
+          <a href="/client/book" class="btn btn--gold" style="margin-top:16px;">Book Your First Appointment</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}

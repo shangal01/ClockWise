@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Create Account — ClockWise{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+
+{% block nav %}
+<nav class="nav" style="background: transparent; border-bottom: 1px solid rgba(255,255,255,0.08);">
+  <a href="/" class="nav__logo" style="color: var(--cream);">
+    <span class="nav__logo-mark">⏱</span> ClockWise
+  </a>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card" style="max-width: 520px;">
+
+    <p class="auth-card__logo">⏱ ClockWise</p>
+    <p class="auth-card__sub">Create your client account — it only takes a minute.</p>
+
+    <form method="POST" action="/register" id="register-form">
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="first_name">First Name</label>
+          <input class="form-input" type="text" id="first_name" name="first_name"
+                 placeholder="Jane" required
+                 value="{{ request.form.get('first_name', '') }}"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="last_name">Last Name</label>
+          <input class="form-input" type="text" id="last_name" name="last_name"
+                 placeholder="Smith" required
+                 value="{{ request.form.get('last_name', '') }}"/>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <input class="form-input" type="email" id="email" name="email"
+               placeholder="you@example.com" required
+               value="{{ request.form.get('email', '') }}"/>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="phone">Phone Number</label>
+        <input class="form-input" type="tel" id="phone" name="phone"
+               placeholder="555-123-4567" required
+               value="{{ request.form.get('phone', '') }}"/>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="comm_pref">Preferred Contact Method</label>
+        <select class="form-select" id="comm_pref" name="comm_pref">
+          <option value="email" {% if request.form.get('comm_pref') == 'email' %}selected{% endif %}>Email</option>
+          <option value="sms"   {% if request.form.get('comm_pref') == 'sms'   %}selected{% endif %}>SMS</option>
+          <option value="none"  {% if request.form.get('comm_pref') == 'none'  %}selected{% endif %}>No notifications</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input class="form-input" type="password" id="password" name="password"
+               placeholder="At least 8 characters" required/>
+        <p class="form-hint">Must be at least 8 characters.</p>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="confirm_password">Confirm Password</label>
+        <input class="form-input" type="password" id="confirm_password" name="confirm_password"
+               placeholder="••••••••" required/>
+        <p class="form-error" id="pw-mismatch" style="display:none;">Passwords do not match.</p>
+      </div>
+
+      <button type="submit" class="btn btn--primary btn--full btn--lg" style="margin-top: 8px;">
+        Create Account
+      </button>
+
+    </form>
+
+    <p class="auth-card__footer">
+      Already have an account? <a href="/login">Sign in</a>
+    </p>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const form = document.getElementById('register-form');
+  const pw   = document.getElementById('password');
+  const cpw  = document.getElementById('confirm_password');
+  const err  = document.getElementById('pw-mismatch');
+
+  form.addEventListener('submit', function(e) {
+    if (pw.value !== cpw.value) {
+      e.preventDefault();
+      err.style.display = 'block';
+      cpw.focus();
+    }
+  });
+  cpw.addEventListener('input', function() {
+    err.style.display = (pw.value !== cpw.value) ? 'block' : 'none';
+  });
+</script>
+{% endblock %}
